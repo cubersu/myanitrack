@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +78,10 @@ private const val COVER_ASPECT_RATIO = 0.7f
 fun DetailsRoute(
     onOpenPerson: (Int, Boolean) -> Unit,
     isGuest: Boolean = false,
+    /** Tur/tema/demografi etiketi: o turun katalogu. */
+    onOpenGenre: ((MediaType, Int, String) -> Unit)? = null,
+    /** Studyo etiketi: o studyonun yapimlari (yalnizca anime). */
+    onOpenStudio: ((Int, String) -> Unit)? = null,
     onLogin: () -> Unit = {},
     onBack: () -> Unit,
     onOpenMedia: (MediaType, Int) -> Unit,
@@ -88,12 +93,14 @@ fun DetailsRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    // LocalResources yapilandirma degisince (dil/tema) yeniden okunur; context.getString okunmaz.
+    val resources = LocalResources.current
 
     ObserveAsEvents(viewModel.events) { event ->
         val message = when (event) {
             is DetailsEvent.ShowError -> event.error.toUserMessage(context)
             is DetailsEvent.ShowMessage ->
-                context.getString(R.string.details_added_to_list, event.titleAdded)
+                resources.getString(R.string.details_added_to_list, event.titleAdded)
         }
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -167,6 +174,8 @@ fun DetailsRoute(
                 onOpenMedia = onOpenMedia,
                 onAddToList = { if (isGuest) onLogin() else viewModel.addToList(it) },
                 onOpenPerson = onOpenPerson,
+                onOpenGenre = onOpenGenre,
+                onOpenStudio = onOpenStudio,
                 onEditClick = viewModel::startEditing,
                 onPlayVideo = { video -> video.watchUrl?.let(openUrl) },
                 modifier = Modifier
@@ -192,6 +201,8 @@ private fun DetailsContent(
     isGuest: Boolean,
     onLogin: () -> Unit,
     onOpenPerson: (Int, Boolean) -> Unit,
+    onOpenGenre: ((MediaType, Int, String) -> Unit)?,
+    onOpenStudio: ((Int, String) -> Unit)?,
     uiState: DetailsUiState,
     details: MediaDetails,
     reviewsCount: Int,
@@ -215,10 +226,42 @@ private fun DetailsContent(
             )
         }
 
-        if (details.genres.isNotEmpty() || details.themes.isNotEmpty()) {
+        val tags = details.genres + details.themes + details.demographics
+        if (tags.isNotEmpty()) {
             item(key = "genres") {
                 SectionTitle(stringResource(R.string.details_section_genres))
-                ChipRow((details.genres + details.themes + details.demographics).map { it.name })
+                ChipRow(
+                    items = tags.map { it.name },
+                    onClick = onOpenGenre?.let { open ->
+                        { index: Int -> tags[index].let { open(details.mediaType, it.id, it.name) } }
+                    },
+                    isClickable = { index -> tags[index].id > 0 },
+                )
+            }
+        }
+
+        // Anime icin studyolar, manga icin yazarlar: ikisi de baska bir sayfaya acilan
+        // etiketler. Bilgi tablosunda ayrica yazilmiyorlar (bkz. infoRows).
+        val creators = if (details.mediaType.isAnime) details.studios else details.authors
+        if (creators.isNotEmpty()) {
+            item(key = "creators") {
+                SectionTitle(
+                    stringResource(
+                        if (details.mediaType.isAnime) R.string.details_info_studios
+                        else R.string.details_info_authors,
+                    ),
+                )
+                val onCreatorClick: ((Int) -> Unit)? = if (details.mediaType.isAnime) {
+                    onOpenStudio?.let { open -> { index: Int -> creators[index].let { open(it.id, it.name) } } }
+                } else {
+                    // Jikan yazarlari "people" kimligiyle veriyor; kisi sayfasi aciliyor.
+                    { index: Int -> onOpenPerson(creators[index].id, false) }
+                }
+                ChipRow(
+                    items = creators.map { it.name },
+                    onClick = onCreatorClick,
+                    isClickable = { index -> creators[index].id > 0 },
+                )
             }
         }
 
@@ -340,12 +383,14 @@ private fun DetailsHeader(
                     )
                 }
                 details.statistics.score?.let { score ->
+                    // Oy sayisi bilinmiyorsa (orn. eksik veri) "0 kullanici" yazmak yanlis olur.
+                    val scoredBy = details.statistics.scoredBy?.takeIf { it > 0 }
                     Text(
-                        text = stringResource(
-                            R.string.details_score_with_users,
-                            score,
-                            details.statistics.scoredBy ?: 0,
-                        ),
+                        text = if (scoredBy != null) {
+                            stringResource(R.string.details_score_with_users, score, scoredBy)
+                        } else {
+                            stringResource(R.string.details_score, score)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -438,10 +483,12 @@ private fun MediaDetails.infoRows(): List<Pair<String, String>> = buildList {
     broadcast?.let { add(stringResource(R.string.details_info_broadcast) to it) }
     source?.let { add(stringResource(R.string.details_info_source) to it) }
     rating?.let { add(stringResource(R.string.details_info_rating) to it) }
-    studios.takeIf { it.isNotEmpty() }?.let {
+    // Anime studyolari ve manga yazarlari ayri, tiklanabilir bir bolumde gosteriliyor.
+    // Karsi taraftaki liste (manga icin studyo vb.) normalde bos; doluysa burada kalsin.
+    studios.takeIf { it.isNotEmpty() && !mediaType.isAnime }?.let {
         add(stringResource(R.string.details_info_studios) to it.joinToString(", ") { s -> s.name })
     }
-    authors.takeIf { it.isNotEmpty() }?.let {
+    authors.takeIf { it.isNotEmpty() && mediaType.isAnime }?.let {
         add(stringResource(R.string.details_info_authors) to it.joinToString(", ") { a -> a.name })
     }
     statistics.members?.let { add(stringResource(R.string.details_info_members) to it.toString()) }

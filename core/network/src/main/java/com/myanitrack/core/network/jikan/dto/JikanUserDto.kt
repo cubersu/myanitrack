@@ -77,3 +77,35 @@ data class JikanFriendDto(
     @SerialName("last_online") val lastOnline: String? = null,
     @SerialName("friends_since") val friendsSince: String? = null,
 )
+
+/**
+ * `/users/{username}/favorites` govdesi.
+ *
+ * Anime/manga ogelerinde `title`, karakter/kisi ogelerinde `name` alani var;
+ * iki ayri DTO bu farki tip duzeyinde tutuyor.
+ */
+@Serializable
+data class JikanUserFavoritesDto(
+    val anime: List<JikanFavoriteEntryDto> = emptyList(),
+    val manga: List<JikanFavoriteEntryDto> = emptyList(),
+    val characters: List<JikanFavoritePersonDto> = emptyList(),
+    val people: List<JikanFavoritePersonDto> = emptyList(),
+)
+
+@Serializable
+data class JikanFavoriteEntryDto(
+    @SerialName("mal_id") val malId: Int = 0,
+    val url: String? = null,
+    val images: JikanImageSetDto? = null,
+    val title: String = "",
+    val type: String? = null,
+    @SerialName("start_year") val startYear: Int? = null,
+)
+
+@Serializable
+data class JikanFavoritePersonDto(
+    @SerialName("mal_id") val malId: Int = 0,
+    val url: String? = null,
+    val images: JikanImageSetDto? = null,
+    val name: String = "",
+)

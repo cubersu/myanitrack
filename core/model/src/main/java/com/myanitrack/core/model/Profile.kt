@@ -92,3 +92,38 @@ data class FeedUpdate(
 ) {
     val key: String get() = "$userName:$malId:${publishedAt?.epochSecond ?: 0}"
 }
+
+/**
+ * Kullanicinin MAL profilinde sergiledigi favoriler.
+ *
+ * Kaynak Jikan `/users/{username}/favorites`. `/users/{username}/full` yaniti
+ * favorileri ICERMIYOR; bu yuzden ayri bir istekle ve yalnizca sekme acildiginda
+ * cekiliyor.
+ */
+data class UserFavorites(
+    val anime: List<FavoriteMedia> = emptyList(),
+    val manga: List<FavoriteMedia> = emptyList(),
+    val characters: List<FavoritePerson> = emptyList(),
+    val people: List<FavoritePerson> = emptyList(),
+) {
+    val isEmpty: Boolean
+        get() = anime.isEmpty() && manga.isEmpty() && characters.isEmpty() && people.isEmpty()
+}
+
+/** Favori anime ya da manga. */
+data class FavoriteMedia(
+    val malId: Int,
+    val mediaType: MediaType,
+    val title: String,
+    val imageUrl: String? = null,
+    /** MAL alt turu: "TV", "Movie", "Manga", "Light Novel"... */
+    val subType: String? = null,
+    val startYear: Int? = null,
+)
+
+/** Favori karakter ya da kisi (seslendirmen, yonetmen, mangaka...). */
+data class FavoritePerson(
+    val malId: Int,
+    val name: String,
+    val imageUrl: String? = null,
+)

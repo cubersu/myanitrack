@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,7 +35,8 @@ fun LegalLinks(modifier: Modifier = Modifier) {
 @Composable
 private fun LegalDocument(document: String, onClose: () -> Unit) {
     val context = LocalContext.current
-    val language = context.resources.configuration.locales[0].language
+    // LocalConfiguration dil degisince yeniden okunur; context.resources okunmaz.
+    val language = LocalConfiguration.current.locales[0].language
     val text by produceState("", document, language) {
         value = withContext(Dispatchers.IO) {
             val suffix = if (document == "licenses") "" else if (language == "tr") "-tr" else "-en"

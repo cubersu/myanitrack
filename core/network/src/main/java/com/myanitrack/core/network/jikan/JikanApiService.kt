@@ -11,6 +11,7 @@ import com.myanitrack.core.network.jikan.dto.JikanReviewDto
 import com.myanitrack.core.network.jikan.dto.JikanFriendDto
 import com.myanitrack.core.network.jikan.dto.JikanHistoryDto
 import com.myanitrack.core.network.jikan.dto.JikanStaffEntryDto
+import com.myanitrack.core.network.jikan.dto.JikanUserFavoritesDto
 import com.myanitrack.core.network.jikan.dto.JikanUserProfileDto
 import com.myanitrack.core.network.jikan.dto.JikanVideosDto
 import retrofit2.http.GET
@@ -187,6 +188,12 @@ interface JikanApiService {
         @Path("username") username: String,
         @Query("page") page: Int = 1,
     ): JikanPagedResponse<JikanFriendDto>
+
+    /** Favori anime, manga, karakter ve kisiler. `/full` yaniti bunlari icermiyor. */
+    @GET("users/{username}/favorites")
+    suspend fun getUserFavorites(
+        @Path("username") username: String,
+    ): JikanResponse<JikanUserFavoritesDto>
 
     companion object {
         /** Jikan sayfa basina en fazla 25 kayit doner. */

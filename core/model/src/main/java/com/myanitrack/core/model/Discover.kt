@@ -76,6 +76,8 @@ data class DiscoverQuery(
     val genreId: Int? = null,
     val producerId: Int? = null,
     val orderBy: String? = null,
+    /** Jikan `sort`: "asc" ya da "desc". [orderBy] olmadan anlamsiz. */
+    val sort: String? = null,
     val includeNsfw: Boolean = false,
 ) {
     val isEmpty: Boolean

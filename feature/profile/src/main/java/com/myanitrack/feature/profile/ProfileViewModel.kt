@@ -14,6 +14,7 @@ import com.myanitrack.core.model.FeedUpdate
 import com.myanitrack.core.model.Friend
 import com.myanitrack.core.model.HistoryEntry
 import com.myanitrack.core.model.MediaType
+import com.myanitrack.core.model.UserFavorites
 import com.myanitrack.core.model.UserProfileDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -27,7 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Profil ekranindaki sekmeler. */
-enum class ProfileTab { OVERVIEW, HISTORY, FRIENDS, FEED }
+enum class ProfileTab { OVERVIEW, FAVORITES, HISTORY, FRIENDS, FEED }
 
 data class ProfileUiState(
     val userName: String = "",
@@ -38,10 +39,15 @@ data class ProfileUiState(
     val history: List<HistoryEntry> = emptyList(),
     val friends: List<Friend> = emptyList(),
     val feed: List<FeedUpdate> = emptyList(),
+    /** null: henuz yuklenmedi (sekme acilinca cekilir). */
+    val favorites: UserFavorites? = null,
     val historyFilter: MediaType? = null,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isFeedLoading: Boolean = false,
+    val isFavoritesLoading: Boolean = false,
+    /** Favoriler alinamadiysa hata; profilin geri kalani etkilenmez. */
+    val favoritesError: AppError? = null,
     val error: AppError? = null,
 ) {
     /** Oturum yoksa ve kullanici adi bilinmiyorsa hicbir sey cekilemez. */
@@ -88,7 +94,15 @@ class ProfileViewModel @Inject constructor(
         // Akis pahali (arkadas basina bir RSS istegi); yalnizca sekmeye
         // gelindiginde ve daha once yuklenmediyse cekilir.
         if (tab == ProfileTab.FEED && _uiState.value.feed.isEmpty()) loadFeed(forceRefresh = false)
+        // Favoriler ayri bir Jikan istegi; profil acilisinda hiz sinirini
+        // bosuna harcamamak icin yalnizca sekme ilk kez acildiginda cekilir.
+        if (tab == ProfileTab.FAVORITES && _uiState.value.favorites == null) {
+            loadFavorites(forceRefresh = false)
+        }
     }
+
+    /** Favoriler alinamadiginda sekmedeki "tekrar dene" dugmesi. */
+    fun retryFavorites() = loadFavorites(forceRefresh = true)
 
     fun setHistoryFilter(mediaType: MediaType?) {
         _uiState.update { it.copy(historyFilter = mediaType) }
@@ -105,6 +119,7 @@ class ProfileViewModel @Inject constructor(
         if (userName.isBlank()) return
         viewModelScope.launch { load(userName, forceRefresh = true) }
         if (_uiState.value.tab == ProfileTab.FEED) loadFeed(forceRefresh = true)
+        if (_uiState.value.tab == ProfileTab.FAVORITES) loadFavorites(forceRefresh = true)
     }
 
     /**
@@ -171,6 +186,24 @@ class ProfileViewModel @Inject constructor(
             }
             _uiState.update {
                 it.copy(feed = result.getOrNull().orEmpty(), isFeedLoading = false)
+            }
+        }
+    }
+
+    private fun loadFavorites(forceRefresh: Boolean) {
+        val userName = _uiState.value.userName
+        if (userName.isBlank() || _uiState.value.isFavoritesLoading) return
+
+        _uiState.update { it.copy(isFavoritesLoading = true, favoritesError = null) }
+        viewModelScope.launch {
+            when (val result = profileRepository.getFavorites(userName, forceRefresh)) {
+                is AppResult.Success -> _uiState.update {
+                    it.copy(favorites = result.data, isFavoritesLoading = false)
+                }
+                // Onceki basarili sonuc varsa (yenileme hatasi) korunur.
+                is AppResult.Failure -> _uiState.update {
+                    it.copy(favoritesError = result.error, isFavoritesLoading = false)
+                }
             }
         }
     }

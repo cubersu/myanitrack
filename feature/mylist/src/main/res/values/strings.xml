@@ -25,7 +25,7 @@
     <string name="mylist_sort">Sort</string>
     <string name="mylist_view_mode">View mode</string>
     <string name="mylist_increment_progress">One more</string>
-    <string name="mylist_unknown_total">?</string>
+    <string name="mylist_unknown_total" translatable="false">?</string>
     <string name="mylist_empty_title">Nothing here yet</string>
     <string name="mylist_empty_description">No entries match this status or filter. Pull down to sync with MyAnimeList.</string>
     <string name="mylist_entry_deleted">Removed %1$s from your list</string>

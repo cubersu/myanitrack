@@ -25,12 +25,14 @@ fun NavGraphBuilder.userProfileScreen(
     onBack: () -> Unit,
     onOpenMedia: (MediaType, Int) -> Unit,
     onOpenUser: (String) -> Unit,
+    onOpenPerson: ((Int, Boolean) -> Unit)? = null,
 ) {
     composable<UserProfileRoute> {
         ProfileRoute(
             onBack = onBack,
             onOpenMedia = onOpenMedia,
             onOpenUser = onOpenUser,
+            onOpenPerson = onOpenPerson,
         )
     }
 }

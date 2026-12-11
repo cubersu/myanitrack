@@ -40,6 +40,7 @@ class ResilientSearchPagingSource(
                         genres = query.genreId,
                         producers = query.producerId,
                         orderBy = query.orderBy,
+                        sort = query.sort,
                         safeForWork = !query.includeNsfw,
                     )
                 } else {
@@ -48,6 +49,7 @@ class ResilientSearchPagingSource(
                         page = page,
                         genres = query.genreId,
                         orderBy = query.orderBy,
+                        sort = query.sort,
                         safeForWork = !query.includeNsfw,
                     )
                 }

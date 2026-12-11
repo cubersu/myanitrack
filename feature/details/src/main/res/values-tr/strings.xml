@@ -6,7 +6,8 @@
     <string name="details_add_to_list">Listeme ekle</string>
     <string name="details_edit_entry">Kaydımı düzenle</string>
     <string name="details_added_to_list">%1$s listenize eklendi</string>
-    <string name="details_score_with_users">Puan %1$.2f (%2$d kullanıcı)</string>
+    <string name="details_score_with_users">Puan %1$.2f (%2$,d kullanıcı)</string>
+    <string name="details_score">Puan %1$.2f</string>
     <string name="details_rank">Sıralama #%1$d</string>
     <string name="details_show_more">Devamını göster</string>
     <string name="details_show_less">Daha az göster</string>

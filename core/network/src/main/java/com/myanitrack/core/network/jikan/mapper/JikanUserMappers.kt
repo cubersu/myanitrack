@@ -1,14 +1,20 @@
 package com.myanitrack.core.network.jikan.mapper
 
+import com.myanitrack.core.model.FavoriteMedia
+import com.myanitrack.core.model.FavoritePerson
 import com.myanitrack.core.model.Friend
 import com.myanitrack.core.model.HistoryEntry
 import com.myanitrack.core.model.MediaType
+import com.myanitrack.core.model.UserFavorites
 import com.myanitrack.core.model.UserMediaStatistics
 import com.myanitrack.core.model.UserProfileDetails
 import com.myanitrack.core.network.jikan.dto.JikanAnimeStatsDto
+import com.myanitrack.core.network.jikan.dto.JikanFavoriteEntryDto
+import com.myanitrack.core.network.jikan.dto.JikanFavoritePersonDto
 import com.myanitrack.core.network.jikan.dto.JikanFriendDto
 import com.myanitrack.core.network.jikan.dto.JikanHistoryDto
 import com.myanitrack.core.network.jikan.dto.JikanMangaStatsDto
+import com.myanitrack.core.network.jikan.dto.JikanUserFavoritesDto
 import com.myanitrack.core.network.jikan.dto.JikanUserProfileDto
 import java.time.Instant
 import java.time.LocalDate
@@ -88,6 +94,38 @@ fun JikanHistoryDto.toDomain(): HistoryEntry? {
         mediaType = mediaType,
         increment = increment,
         date = date.toInstantOrNull(),
+    )
+}
+
+/**
+ * Favoriler. Kimligi olmayan (0) bozuk kayitlar atlanir: dokunuldugunda
+ * gidilecek bir detay sayfasi olmadan satir gostermenin anlami yok.
+ */
+fun JikanUserFavoritesDto.toDomain(): UserFavorites = UserFavorites(
+    anime = anime.mapNotNull { it.toFavoriteMedia(MediaType.ANIME) },
+    manga = manga.mapNotNull { it.toFavoriteMedia(MediaType.MANGA) },
+    characters = characters.mapNotNull { it.toFavoritePerson() },
+    people = people.mapNotNull { it.toFavoritePerson() },
+)
+
+private fun JikanFavoriteEntryDto.toFavoriteMedia(mediaType: MediaType): FavoriteMedia? {
+    if (malId <= 0 || title.isBlank()) return null
+    return FavoriteMedia(
+        malId = malId,
+        mediaType = mediaType,
+        title = title,
+        imageUrl = images?.large ?: images?.medium,
+        subType = type?.takeIf { it.isNotBlank() },
+        startYear = startYear?.takeIf { it > 0 },
+    )
+}
+
+private fun JikanFavoritePersonDto.toFavoritePerson(): FavoritePerson? {
+    if (malId <= 0 || name.isBlank()) return null
+    return FavoritePerson(
+        malId = malId,
+        name = name,
+        imageUrl = images?.medium ?: images?.large,
     )
 }
 

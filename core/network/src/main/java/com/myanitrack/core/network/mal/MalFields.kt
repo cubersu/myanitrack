@@ -24,5 +24,15 @@ object MalFields {
     /** /users/@me/mangalist icin alan listesi. */
     val MANGA_LIST = "$NODE_COMMON,num_chapters,num_volumes,$LIST_STATUS_MANGA"
 
-    val USER = "picture,gender,birthday,location,joined_at,anime_statistics"
+    /**
+     * Jikan erisilemezken detay ekranini MAL-dan kurmak icin. Liste alanlarina ek
+     * olarak oy veren / listesine ekleyen kullanici sayisi ve arka plan metni
+     * isteniyor; tur ve studyo kimlikleri zaten `genres`/`studios` icinde geliyor.
+     */
+    val ANIME_DETAILS = "$NODE_COMMON,num_episodes,studios,num_scoring_users,num_list_users,background"
+
+    /** Manga icin [ANIME_DETAILS] karsiligi. */
+    val MANGA_DETAILS = "$NODE_COMMON,num_chapters,num_volumes,num_scoring_users,num_list_users,background"
+
+    val USER ="picture,gender,birthday,location,joined_at,anime_statistics"
 }

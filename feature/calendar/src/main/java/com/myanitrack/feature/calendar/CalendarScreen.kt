@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -226,7 +227,9 @@ private fun ScheduleEntry.localAiringLabel(): String {
     val airing = nextAiringAt ?: return broadcast.rawText
         ?: stringResource(R.string.calendar_time_unknown)
     val local = airing.atZone(ZoneId.systemDefault())
-    return local.format(DateTimeFormatter.ofPattern("EEE HH:mm", Locale.getDefault()))
+    // Uygulama dili degisince yeniden bicimlensin diye yapilandirmadaki yerel ayar.
+    val locale = LocalConfiguration.current.locales[0]
+    return local.format(DateTimeFormatter.ofPattern("EEE HH:mm", locale))
 }
 
 @Composable

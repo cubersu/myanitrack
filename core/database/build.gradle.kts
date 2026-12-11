@@ -51,6 +51,9 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Gecis testleri gercek bir SQLite-ta kosuyor: JVM icin paketlenmis yerel
+    // kutuphane, emulator ya da Robolectric gerektirmiyor.
+    testImplementation(libs.androidx.sqlite.bundled.jvm)
 }
 
 ksp {

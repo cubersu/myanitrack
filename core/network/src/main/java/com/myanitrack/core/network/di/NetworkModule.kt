@@ -143,6 +143,12 @@ object NetworkModule {
         retryInterceptor: JikanRetryInterceptor,
         rateLimitInterceptor: JikanRateLimitInterceptor,
     ): OkHttpClient = baseClient.newBuilder()
+        // Jikan normalde bir saniyenin altinda baglanir. Sunucu tamamen
+        // erisilemez oldugunda 20 sn beklemek yerine erken pes edip MAL-a / onbellege
+        // dusmek gerekiyor. Iki deneme (6 + 1 + 6 sn) cagri suresinin (25 sn) altinda
+        // kaldigi icin hata iptal olarak degil, baglanti hatasi olarak yukari cikar
+        // ve devre kesici bunu sayabilir.
+        .connectTimeout(Duration.ofSeconds(JIKAN_CONNECT_TIMEOUT_SECONDS))
         .readTimeout(Duration.ofSeconds(10))
         .callTimeout(Duration.ofSeconds(25))
         .addInterceptor(circuitBreakerInterceptor)
@@ -178,6 +184,8 @@ object NetworkModule {
         .create(MalRssService::class.java)
 
     private const val CONNECT_TIMEOUT_SECONDS = 20L
+    private const val JIKAN_CONNECT_TIMEOUT_SECONDS = 6L
+
     @Provides
     @Singleton
     fun providesMalWebService(@UnauthenticatedClient client: OkHttpClient): com.myanitrack.core.network.mal.MalWebService = Retrofit.Builder()

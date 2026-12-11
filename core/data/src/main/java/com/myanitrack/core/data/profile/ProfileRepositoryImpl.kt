@@ -12,6 +12,7 @@ import com.myanitrack.core.model.FeedUpdate
 import com.myanitrack.core.model.Friend
 import com.myanitrack.core.model.HistoryEntry
 import com.myanitrack.core.model.MediaType
+import com.myanitrack.core.model.UserFavorites
 import com.myanitrack.core.model.UserProfileDetails
 import com.myanitrack.core.model.UserMediaStatistics
 import com.myanitrack.core.network.mal.MalApiService
@@ -19,6 +20,7 @@ import com.myanitrack.core.network.mal.dto.MalUserDto
 import com.myanitrack.core.network.jikan.JikanApiService
 import com.myanitrack.core.network.jikan.dto.JikanFriendDto
 import com.myanitrack.core.network.jikan.dto.JikanHistoryDto
+import com.myanitrack.core.network.jikan.dto.JikanUserFavoritesDto
 import com.myanitrack.core.network.jikan.dto.JikanUserProfileDto
 import com.myanitrack.core.network.jikan.mapper.toDomain
 import com.myanitrack.core.network.rss.MalRssService
@@ -143,6 +145,20 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getFavorites(
+        userName: String,
+        forceRefresh: Boolean,
+    ): AppResult<UserFavorites> = withContext(ioDispatcher) {
+        cache.cachedCall(
+            key = "jikan:favorites:${userName.lowercase()}",
+            serializer = JikanUserFavoritesDto.serializer(),
+            ttl = FAVORITES_TTL,
+            forceRefresh = forceRefresh,
+        ) {
+            safeApiCall { jikan.getUserFavorites(userName) }.requireData()
+        }.map { it.toDomain() }
+    }
+
     /**
      * Arkadas akisi: once arkadas listesi (Jikan), sonra her arkadas icin MAL RSS.
      *
@@ -214,6 +230,9 @@ class ProfileRepositoryImpl @Inject constructor(
         val PROFILE_TTL: Duration = Duration.ofHours(6)
         val HISTORY_TTL: Duration = Duration.ofMinutes(30)
         val FRIENDS_TTL: Duration = Duration.ofDays(1)
+
+        /** Favoriler nadiren degisir; profil kadar onbellekte kalabilir. */
+        val FAVORITES_TTL: Duration = Duration.ofHours(6)
         val FEED_TTL: Duration = Duration.ofMinutes(30)
 
         /** MAL RSS tipleri: rw = anime ("read watching"), rm = manga. */

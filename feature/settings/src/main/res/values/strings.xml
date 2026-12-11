@@ -14,8 +14,8 @@
 
     <string name="settings_section_list">Lists</string>
     <string name="settings_default_tab">Default tab</string>
-    <string name="settings_media_anime">Anime</string>
-    <string name="settings_media_manga">Manga</string>
+    <string name="settings_media_anime" translatable="false">Anime</string>
+    <string name="settings_media_manga" translatable="false">Manga</string>
     <string name="settings_default_view">Default list view</string>
     <string name="settings_view_grid">Grid</string>
     <string name="settings_view_compact">Compact</string>

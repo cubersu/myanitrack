@@ -11,7 +11,7 @@ import com.myanitrack.core.database.entity.RemoteCacheEntity
 
 @Database(
     entities = [MediaListEntryEntity::class, RemoteCacheEntity::class],
-    version = 3,
+    version = MyAniTrackDatabase.VERSION,
     exportSchema = true,
 )
 @TypeConverters(RoomConverters::class)
@@ -23,5 +23,11 @@ abstract class MyAniTrackDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "myanitrack.db"
+
+        /**
+         * Sema surumu. Artirildiginda `DatabaseMigrations`-a karsilik gelen gecis
+         * eklenmeli; `MigrationsTest` eksik gecisi yakalar.
+         */
+        const val VERSION = 3
     }
 }

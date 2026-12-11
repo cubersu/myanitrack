@@ -6,7 +6,8 @@
     <string name="details_add_to_list">Add to my list</string>
     <string name="details_edit_entry">Edit my entry</string>
     <string name="details_added_to_list">Added %1$s to your list</string>
-    <string name="details_score_with_users">Score %1$.2f (%2$d users)</string>
+    <string name="details_score_with_users">Score %1$.2f (%2$,d users)</string>
+    <string name="details_score">Score %1$.2f</string>
     <string name="details_rank">Ranked #%1$d</string>
     <string name="details_show_more">Show more</string>
     <string name="details_show_less">Show less</string>

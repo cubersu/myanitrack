@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="login_title">MyAniTrack</string>
+    <string name="login_title" translatable="false">MyAniTrack</string>
     <string name="login_subtitle">Sign in with your MyAnimeList account to manage your anime and manga lists.</string>
     <string name="login_action">Sign in with MyAnimeList</string>
     <string name="login_completing">Completing sign-in…</string>

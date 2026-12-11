@@ -3,6 +3,8 @@ package com.myanitrack.core.network.mal.mapper
 import com.myanitrack.core.model.AiringStatus
 import com.myanitrack.core.model.ListStatus
 import com.myanitrack.core.model.MediaType
+import com.myanitrack.core.model.NamedRef
+import com.myanitrack.core.network.mal.dto.MalAlternativeTitlesDto
 import com.myanitrack.core.network.mal.dto.MalListStatusDto
 import com.myanitrack.core.network.mal.dto.MalNamedDto
 import com.myanitrack.core.network.mal.dto.MalNodeDto
@@ -147,5 +149,43 @@ class MalMappersTest {
     fun `formats date for mal`() {
         assertEquals("2026-09-07", LocalDate.of(2026, 9, 7).toMalDateOrNull())
         assertNull(null.toMalDateOrNull())
+    }
+
+    @Test
+    @DisplayName("MAL yedek detayi tur ve studyo kimliklerini korur")
+    fun `details fallback keeps genre and studio ids`() {
+        val dto = MalNodeDto(
+            id = 52991,
+            title = "Sousou no Frieren",
+            alternativeTitles = MalAlternativeTitlesDto(synonyms = listOf("Frieren", " "), en = "Frieren"),
+            mean = 9.24,
+            rank = 1,
+            genres = listOf(MalNamedDto(2, "Adventure"), MalNamedDto(0, "Broken"), MalNamedDto(8, "Drama")),
+            studios = listOf(MalNamedDto(11, "Madhouse")),
+            numScoringUsers = 812_345,
+            numListUsers = 1_500_000,
+            background = "  ",
+            nsfw = "white",
+        )
+
+        val details = dto.toDetails(MediaType.ANIME)
+
+        assertEquals(listOf(NamedRef(2, "Adventure"), NamedRef(8, "Drama")), details.genres)
+        assertEquals(listOf(NamedRef(11, "Madhouse")), details.studios)
+        assertEquals(812_345, details.statistics.scoredBy)
+        assertEquals(1_500_000, details.statistics.members)
+        assertEquals(9.24, details.statistics.score)
+        assertEquals(listOf("Frieren"), details.synonyms)
+        assertNull(details.background, "Bos arka plan metni gosterilmemeli")
+        assertFalse(details.nsfw)
+    }
+
+    @Test
+    @DisplayName("Oy sayisi gelmezse ya da 0 ise bilinmiyor kabul edilir")
+    fun `missing scoring users stay unknown`() {
+        val details = MalNodeDto(id = 1, title = "X", numScoringUsers = 0).toDetails(MediaType.MANGA)
+
+        assertNull(details.statistics.scoredBy)
+        assertNull(details.statistics.members)
     }
 }

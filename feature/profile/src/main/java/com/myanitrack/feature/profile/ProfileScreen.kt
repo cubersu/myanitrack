@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -44,7 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -68,10 +69,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.myanitrack.core.designsystem.component.LoadingState
 import com.myanitrack.core.designsystem.component.MediaCover
 import com.myanitrack.core.designsystem.component.MessageState
+import com.myanitrack.core.model.FavoriteMedia
+import com.myanitrack.core.model.FavoritePerson
 import com.myanitrack.core.model.FeedUpdate
 import com.myanitrack.core.model.Friend
 import com.myanitrack.core.model.HistoryEntry
 import com.myanitrack.core.model.MediaType
+import com.myanitrack.core.model.UserFavorites
 import com.myanitrack.core.model.UserMediaStatistics
 import com.myanitrack.core.model.UserProfileDetails
 import com.myanitrack.core.ui.toUserMessage
@@ -91,6 +95,8 @@ fun ProfileRoute(
     onOpenForum: (() -> Unit)? = null,
     onOpenMessages: (() -> Unit)? = null,
     onOpenComments: ((Int) -> Unit)? = null,
+    /** Favori karakter (true) ya da kisi (false) sayfasi. */
+    onOpenPerson: ((Int, Boolean) -> Unit)? = null,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -157,7 +163,11 @@ fun ProfileRoute(
                 )
                 if (uiState.hasUser) {
                     val tabs = ProfileTab.entries
-                    PrimaryTabRow(selectedTabIndex = tabs.indexOf(uiState.tab)) {
+                    // Bes sekme dar ekranlarda sigmiyor; kaydirilabilir cubuk etiketleri kirpmiyor.
+                    PrimaryScrollableTabRow(
+                        selectedTabIndex = tabs.indexOf(uiState.tab),
+                        edgePadding = 8.dp,
+                    ) {
                         tabs.forEach { tab ->
                             Tab(
                                 selected = tab == uiState.tab,
@@ -198,6 +208,15 @@ fun ProfileRoute(
             ) {
                 when (uiState.tab) {
                     ProfileTab.OVERVIEW -> OverviewTab(profile = uiState.profile!!, animeEntries = uiState.animeEntries)
+
+                    ProfileTab.FAVORITES -> FavoritesTab(
+                        favorites = uiState.favorites,
+                        isLoading = uiState.isFavoritesLoading,
+                        error = uiState.favoritesError,
+                        onRetry = viewModel::retryFavorites,
+                        onOpenMedia = onOpenMedia,
+                        onOpenPerson = onOpenPerson,
+                    )
 
                     ProfileTab.HISTORY -> HistoryTab(
                         entries = uiState.history,
@@ -562,10 +581,184 @@ private fun FeedTab(
     }
 }
 
+/**
+ * Favoriler: anime, manga, karakter ve kisiler yatay satirlar halinde.
+ *
+ * Bos bolumler hic gosterilmez. Karakter/kisi sayfasi acilamiyorsa (rota
+ * baglanmamissa) kartlar yine gorunur ama dokunulamaz.
+ */
+@Composable
+private fun FavoritesTab(
+    favorites: UserFavorites?,
+    isLoading: Boolean,
+    error: com.myanitrack.core.common.result.AppError?,
+    onRetry: () -> Unit,
+    onOpenMedia: (MediaType, Int) -> Unit,
+    onOpenPerson: ((Int, Boolean) -> Unit)?,
+) {
+    when {
+        favorites == null && isLoading -> LoadingState()
+
+        favorites == null && error != null -> MessageState(
+            title = stringResource(R.string.profile_favorites_error),
+            description = error.toUserMessage(),
+            actionLabel = stringResource(com.myanitrack.core.ui.R.string.action_retry),
+            onAction = onRetry,
+        )
+
+        favorites == null -> LoadingState()
+
+        favorites.isEmpty -> MessageState(
+            title = stringResource(R.string.profile_favorites_empty),
+            description = stringResource(R.string.profile_favorites_empty_hint),
+        )
+
+        else -> LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 8.dp),
+        ) {
+            favoriteMediaSection("anime", R.string.profile_favorites_anime, favorites.anime, onOpenMedia)
+            favoriteMediaSection("manga", R.string.profile_favorites_manga, favorites.manga, onOpenMedia)
+            favoritePersonSection(
+                key = "characters",
+                titleRes = R.string.profile_favorites_characters,
+                people = favorites.characters,
+                onClick = onOpenPerson?.let { open -> { id: Int -> open(id, true) } },
+            )
+            favoritePersonSection(
+                key = "people",
+                titleRes = R.string.profile_favorites_people,
+                people = favorites.people,
+                onClick = onOpenPerson?.let { open -> { id: Int -> open(id, false) } },
+            )
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.favoriteMediaSection(
+    key: String,
+    titleRes: Int,
+    entries: List<FavoriteMedia>,
+    onOpenMedia: (MediaType, Int) -> Unit,
+) {
+    if (entries.isEmpty()) return
+    item(key = "fav-$key") {
+        FavoriteSectionTitle(stringResource(titleRes), entries.size)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(entries, key = { it.malId }) { entry ->
+                Column(
+                    modifier = Modifier
+                        .width(FAVORITE_CARD_WIDTH)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenMedia(entry.mediaType, entry.malId) },
+                ) {
+                    MediaCover(
+                        imageUrl = entry.imageUrl,
+                        contentDescription = entry.title,
+                        fallbackText = entry.title,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(FAVORITE_COVER_HEIGHT),
+                    )
+                    Text(
+                        text = entry.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    listOfNotNull(entry.subType, entry.startYear?.toString())
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { parts ->
+                            Text(
+                                text = parts.joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                }
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.favoritePersonSection(
+    key: String,
+    titleRes: Int,
+    people: List<FavoritePerson>,
+    onClick: ((Int) -> Unit)?,
+) {
+    if (people.isEmpty()) return
+    item(key = "fav-$key") {
+        FavoriteSectionTitle(stringResource(titleRes), people.size)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(people, key = { it.malId }) { person ->
+                Column(
+                    modifier = Modifier
+                        .width(FAVORITE_PERSON_WIDTH)
+                        .clip(RoundedCornerShape(8.dp))
+                        .then(
+                            if (onClick != null) Modifier.clickable { onClick(person.malId) } else Modifier,
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    MediaCover(
+                        imageUrl = person.imageUrl,
+                        contentDescription = person.name,
+                        fallbackText = person.name.take(2).uppercase(),
+                        cornerRadius = 40,
+                        modifier = Modifier
+                            .size(FAVORITE_AVATAR_SIZE)
+                            .clip(CircleShape),
+                    )
+                    Text(
+                        text = person.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteSectionTitle(title: String, count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(
+            count.number(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private val FAVORITE_CARD_WIDTH = 108.dp
+private val FAVORITE_COVER_HEIGHT = 154.dp
+private val FAVORITE_PERSON_WIDTH = 88.dp
+private val FAVORITE_AVATAR_SIZE = 72.dp
+
 @Composable
 private fun tabLabel(tab: ProfileTab): String = stringResource(
     when (tab) {
         ProfileTab.OVERVIEW -> R.string.profile_tab_overview
+        ProfileTab.FAVORITES -> R.string.profile_tab_favorites
         ProfileTab.HISTORY -> R.string.profile_tab_history
         ProfileTab.FRIENDS -> R.string.profile_tab_friends
         ProfileTab.FEED -> R.string.profile_tab_feed
