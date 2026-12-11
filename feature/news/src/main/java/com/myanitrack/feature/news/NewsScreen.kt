@@ -24,6 +24,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,7 +39,6 @@ import com.myanitrack.core.model.NewsArticle
 import com.myanitrack.core.ui.toUserMessage
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun NewsRoute(
@@ -144,9 +144,11 @@ private fun NewsRow(article: NewsArticle, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             article.publishedAt?.let { published ->
+                // Uygulama dili degisince yeniden bicimlensin diye yapilandirmadaki yerel ayar.
+                val locale = LocalConfiguration.current.locales[0]
                 Text(
                     text = published.atZone(ZoneId.systemDefault())
-                        .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())),
+                        .format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

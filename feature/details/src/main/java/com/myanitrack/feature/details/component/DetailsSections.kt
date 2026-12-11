@@ -108,16 +108,19 @@ internal fun ChipRow(
     items: List<String>,
     modifier: Modifier = Modifier,
     onClick: ((Int) -> Unit)? = null,
+    /** Tek tek tiklanabilirlik; orn. kimligi bilinmeyen (0) etiketler gidecek bir yer yok. */
+    isClickable: (Int) -> Boolean = { true },
 ) {
     FlowRow(
         modifier = modifier.padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items.forEachIndexed { index, label ->
+            val enabled = onClick != null && isClickable(index)
             SuggestionChip(
-                onClick = { onClick?.invoke(index) },
+                onClick = { if (enabled) onClick?.invoke(index) },
                 label = { Text(label) },
-                enabled = onClick != null,
+                enabled = enabled,
             )
         }
     }

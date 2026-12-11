@@ -226,4 +226,40 @@ class ProfileRepositoryImplTest {
         assertEquals(MediaType.ANIME, history.first().mediaType)
         assertEquals(2, history.first().increment)
     }
+
+    @Test
+    @DisplayName("Favoriler eslenir ve ikinci cagri onbellekten doner")
+    fun `favorites are mapped and cached`() = runTest(dispatcher) {
+        coEvery { jikan.getUserFavorites("Omer") } returns JikanResponse(
+            com.myanitrack.core.network.jikan.dto.JikanUserFavoritesDto(
+                anime = listOf(
+                    com.myanitrack.core.network.jikan.dto.JikanFavoriteEntryDto(malId = 5114, title = "FMA:B"),
+                ),
+                people = listOf(
+                    com.myanitrack.core.network.jikan.dto.JikanFavoritePersonDto(malId = 118, name = "Arakawa"),
+                ),
+            ),
+        )
+        val repository = repository()
+
+        val first = (repository.getFavorites("Omer") as AppResult.Success).data
+        val second = (repository.getFavorites("omer") as AppResult.Success).data
+
+        assertEquals(5114, first.anime.single().malId)
+        assertEquals(MediaType.ANIME, first.anime.single().mediaType)
+        assertEquals(118, first.people.single().malId)
+        assertEquals(first, second)
+        // Anahtar kucuk harfe indiriliyor: ayni kullanici icin tek istek.
+        coVerify(exactly = 1) { jikan.getUserFavorites(any()) }
+    }
+
+    @Test
+    @DisplayName("Favoriler alinamazsa hata doner, onbellek bos kalir")
+    fun `favorites failure`() = runTest(dispatcher) {
+        coEvery { jikan.getUserFavorites("Omer") } throws IOException("offline")
+
+        val result = repository().getFavorites("Omer")
+
+        assertInstanceOf(AppResult.Failure::class.java, result)
+    }
 }

@@ -20,6 +20,7 @@ mümkün olan her yerde **resmî ve stabil API'leri** kullanır; scraping gerekt
 | 4 | Profil sayfaları, RSS arkadaş akışı, geçmiş | ✅ Tamamlandı |
 | 5 | Forum ve mesajlaşma (WebView — Seçenek A) | ✅ Tamamlandı |
 | 6 | Ayarlar cilası, deep link, animasyonlar, offline mod | ✅ Tamamlandı |
+| 7 | Favoriler sekmesi, tür/stüdyo katalogu, güvenli veritabanı göçleri | ✅ Tamamlandı |
 
 ---
 
@@ -361,16 +362,71 @@ mimarimizde mümkün değil** ve bu bir eksiklik değil, bilinçli tercihin sonu
 
 ---
 
+## Faz 7'de neler var
+
+**Profilde Favoriler sekmesi**
+- Kaynak Jikan `/users/{username}/favorites`. `/users/{username}/full` yanıtı favorileri
+  **içermiyor** (Jikan OpenAPI şemasıyla doğrulandı), bu yüzden ayrı bir istek.
+- Anime, manga, karakter ve kişiler yatay satırlarda; boş bölümler gizli.
+  Yapıma dokununca detay sayfası, karaktere/kişiye dokununca kişi sayfası açılıyor.
+- **Tembel yükleme:** istek yalnızca sekme ilk açıldığında gidiyor — profil açılışı
+  Jikan hız sınırından fazladan pay yemiyor. 6 saat önbellekte kalıyor.
+- Favoriler alınamazsa yalnızca bu sekme hata + "tekrar dene" gösteriyor; profilin
+  geri kalanı etkilenmiyor.
+- Beş sekme dar ekrana sığmadığı için sekme çubuğu kaydırılabilir oldu.
+
+**Tür ve stüdyo katalogu**
+- Detay sayfasındaki tür/tema/demografi etiketleri artık tıklanabilir: o türün
+  yapımlarını listeleyen yeni bir ekran açılıyor.
+- Anime detayında **Stüdyolar** bölümü: stüdyoya dokununca o stüdyonun yapımları
+  (Jikan `producers` filtresi — servis katmanında hazır duruyordu, artık kullanılıyor).
+- Manga detayında **Yazarlar** bölümü: yazara dokununca kişi sayfası.
+- Sıralama: en popüler / en yüksek puan / en yeni (Jikan `order_by` + `sort`).
+- NSFW tercihi sorguya dahil; tercih okunmadan ilk istek gönderilmiyor (çift istek yok).
+- Jikan'da manga için stüdyo filtresi olmadığından, böyle bir istek filtre düşüp tüm
+  mangayı listelemek yerine boş sonuç veriyor.
+
+**Veritabanı göçleri — çevrimdışı kuyruğu koruma**
+- Önceden `fallbackToDestructiveMigration` vardı: şema sürümü değişince tüm tablolar
+  siliniyordu. Faz 6'dan beri liste tablosu **henüz MAL'a gönderilmemiş** çevrimdışı
+  düzenlemeleri de taşıdığı için bu, bir uygulama güncellemesinde kullanıcı verisini
+  sessizce silebilirdi.
+- Artık her sema adımı için açık bir göç var (`DatabaseMigrations`: v1→v2, v2→v3);
+  yıkıcı geçiş yalnızca sürüm düşürmede (geliştirme) kaldı.
+- `MigrationsTest` göçleri JVM'de **gerçek bir SQLite** üzerinde (`sqlite-bundled-jvm`,
+  emülatör gerekmiyor) çalıştırıyor: eski şemayı dışa aktarılmış JSON'dan kuruyor,
+  bekleyen değişikliği olan bir satır ekliyor, göçleri uyguluyor ve sonucu son şemayla
+  sütun/birincil anahtar/indeks düzeyinde karşılaştırıyor. Yeni bir şema sürümü göçsüz
+  eklenirse test kırılıyor.
+
+**Emülatörde bulunan sorunlar (Android 17 emülatörü, Jikan API'si erişilemezken)**
+- **Çift üst boşluk:** dış kabuk (`MyAniTrackApp`) ve her ekranın kendi `TopAppBar`'ı durum
+  çubuğu boşluğunu ayrı ayrı uyguluyordu; tüm ekranlarda üst çubuğun üstünde boş bir
+  şerit vardı. Dış kabuk artık yalnızca alt gezinme çubuğunun yerini ayırıyor.
+- **Devre kesici bağlantı hatalarını saymıyordu:** yalnızca 5xx yanıtları sayılıyordu.
+  `api.jikan.moe` hiç yanıt vermediğinde (TCP zaman aşımı) her istek 25 sn bekleyip
+  ancak sonra MAL'a düşüyordu. Şimdi Jikan için bağlantı zaman aşımı 6 sn; üst üste 3
+  bağlantı hatası devreyi açıyor; süre dolunca ilk hata devreyi hemen yeniden açıyor
+  (yarı açık durum). İptal edilen istekler ve DNS hataları (çevrimdışı cihaz) sayılmıyor.
+- **MAL yedeği kimlikleri kaybediyordu:** Jikan yokken detay sayfası MAL API'sinden
+  kuruluyor ama tür/stüdyo kimlikleri 0'a dönüşüyordu; katalog çipleri pasif kalıyor,
+  puan satırında "(0 kullanıcı)" yazıyordu. Yedek artık kimlikleri, oy veren ve listesine
+  ekleyen kullanıcı sayısını koruyor; oy sayısı bilinmiyorsa hiç yazılmıyor, biliniyorsa
+  yerel biçimde basamaklanıyor (959.627).
+- **Yanıltıcı hata metni:** sunucuya ulaşılamadığında "Bağlantı yok, ağınızı kontrol edin"
+  yazıyordu; internet çalışırken bu yanlış yönlendiriyordu. Metin "Sunucuya ulaşılamadı"
+  olarak değişti.
+
+---
+
 ## Bilinen sınırlar
 
 - **Forum/mesajlar için MAL sitesine ayrı giriş gerekiyor** (yukarıdaki mimari not).
   Bu kalıcı bir sonuç.
 - **Arkadaş akışı 15 arkadaşla sınırlı** (yukarıdaki gerekçe). Sınır tek sabitte,
   gerekirse artırılabilir.
-- **Favoriler sekmesi yok.** Jikan `/users/{u}/favorites` ucu var ama profil zaten
-  dört sekme; kapsam dışı bırakıldı.
-- **Stüdyo bazlı gezinme yok.** Jikan `producers` parametresi servis katmanında
-  hazır ama Keşfet ekranında yalnızca tür filtresi açık.
+- **Stüdyo katalogu yalnızca anime için.** Jikan manga aramasında stüdyo/yayıncı
+  filtresi yok; manga tarafında yazarlar kişi sayfasına gidiyor.
 - **Çakışma çözümü "son yazan kazanır".** Aynı kaydı hem çevrimdışıyken burada hem
   başka bir istemcide değiştirirsen, kuyruk gönderildiğinde bizimki üste yazar.
   Alan bazlı birleştirme yapılmıyor.
@@ -379,9 +435,8 @@ mimarimizde mümkün değil** ve bu bir eksiklik değil, bilinçli tercihin sonu
 - **Bildirim zamanlaması ±birkaç dakika sapabilir** (WorkManager'ın doğası). Tam
   zamanlı alarm bilinçli olarak tercih edilmedi.
 - **Manga incelemeleri Jikan'da anime kadar zengin değil**; bazı başlıklarda boş gelebilir.
-- **Enstrümantasyon testi yok.** 229 birim testi var; Compose UI testleri ve Room
-  migration testleri yazılmadı. Şema önbellek olduğu için `fallbackToDestructiveMigration`
-  kullanılıyor, migration yazılmıyor.
+- **Enstrümantasyon testi yok.** 295 birim testi var; Compose UI testleri yazılmadı.
+  Room göçleri ise emülatörsüz, JVM'de gerçek SQLite üzerinde test ediliyor (Faz 7).
 
 ---
 

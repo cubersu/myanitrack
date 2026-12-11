@@ -292,7 +292,7 @@ private fun SeasonSelector(label: String, onPrevious: () -> Unit, onNext: () -> 
  * [LazyPagingItems.loadState] uzerinden ele alinir.
  */
 @Composable
-private fun MediaGrid(
+internal fun MediaGrid(
     items: LazyPagingItems<MediaNode>,
     onOpenMedia: (MediaType, Int) -> Unit,
 ) {

@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -95,12 +96,14 @@ fun MyListRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    // LocalResources yapilandirma degisince (dil/tema) yeniden okunur; context.getString okunmaz.
+    val resources = LocalResources.current
 
     ObserveAsEvents(viewModel.events) { event ->
         val message = when (event) {
             is MyListEvent.ShowError -> event.error.toUserMessage(context)
             is MyListEvent.EntryDeleted ->
-                context.getString(R.string.mylist_entry_deleted, event.title)
+                resources.getString(R.string.mylist_entry_deleted, event.title)
         }
         scope.launch {
             // Ust uste gelen bildirimler kuyruga girmesin, sonuncusu gosterilsin.

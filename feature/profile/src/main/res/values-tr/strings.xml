@@ -30,6 +30,15 @@
     <string name="profile_tab_history">Geçmiş</string>
     <string name="profile_tab_friends">Arkadaşlar</string>
     <string name="profile_tab_feed">Akış</string>
+    <string name="profile_tab_favorites">Favoriler</string>
+
+    <string name="profile_favorites_anime">Anime</string>
+    <string name="profile_favorites_manga">Manga</string>
+    <string name="profile_favorites_characters">Karakterler</string>
+    <string name="profile_favorites_people">Kişiler</string>
+    <string name="profile_favorites_empty">Henüz favori yok</string>
+    <string name="profile_favorites_empty_hint">MyAnimeList\'te favorilere eklenenler burada görünür.</string>
+    <string name="profile_favorites_error">Favoriler yüklenemedi</string>
 
     <string name="profile_joined">%1$s tarihinde katıldı</string>
     <string name="profile_last_online">Son görülme %1$s</string>

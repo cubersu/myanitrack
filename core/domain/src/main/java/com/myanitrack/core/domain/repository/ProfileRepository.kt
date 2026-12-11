@@ -5,6 +5,7 @@ import com.myanitrack.core.model.FeedUpdate
 import com.myanitrack.core.model.Friend
 import com.myanitrack.core.model.HistoryEntry
 import com.myanitrack.core.model.MediaType
+import com.myanitrack.core.model.UserFavorites
 import com.myanitrack.core.model.UserProfileDetails
 import kotlinx.coroutines.flow.Flow
 
@@ -47,6 +48,12 @@ interface ProfileRepository {
         userName: String,
         forceRefresh: Boolean = false,
     ): AppResult<List<FeedUpdate>>
+
+    /** Profilde sergilenen favori anime, manga, karakter ve kisiler. */
+    suspend fun getFavorites(
+        userName: String,
+        forceRefresh: Boolean = false,
+    ): AppResult<UserFavorites>
 
     /** Kullanicinin kendi liste guncellemeleri (RSS). */
     suspend fun getUserFeed(

@@ -29,9 +29,19 @@ fun NavGraphBuilder.mediaDetailsScreen(
     onOpenPerson: (Int, Boolean) -> Unit,
     isGuest: Boolean,
     onLogin: () -> Unit,
+    onOpenGenre: ((MediaType, Int, String) -> Unit)? = null,
+    onOpenStudio: ((Int, String) -> Unit)? = null,
 ) {
     composable<MediaDetailsRoute> {
-        DetailsRoute(onBack = onBack, onOpenMedia = onOpenMedia, onOpenPerson = onOpenPerson, isGuest = isGuest, onLogin = onLogin)
+        DetailsRoute(
+            onBack = onBack,
+            onOpenMedia = onOpenMedia,
+            onOpenPerson = onOpenPerson,
+            isGuest = isGuest,
+            onLogin = onLogin,
+            onOpenGenre = onOpenGenre,
+            onOpenStudio = onOpenStudio,
+        )
     }
 }
 

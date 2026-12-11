@@ -3,16 +3,20 @@ package com.myanitrack.core.network.mal.mapper
 import com.myanitrack.core.model.AiringStatus
 import com.myanitrack.core.model.AnimeStatistics
 import com.myanitrack.core.model.ListStatus
+import com.myanitrack.core.model.MediaDetails
 import com.myanitrack.core.model.MediaImage
 import com.myanitrack.core.model.MediaListEntry
+import com.myanitrack.core.model.MediaStatistics
 import com.myanitrack.core.model.MediaNode
 import com.myanitrack.core.model.MediaSubType
 import com.myanitrack.core.model.MediaType
 import com.myanitrack.core.model.MyListStatus
+import com.myanitrack.core.model.NamedRef
 import com.myanitrack.core.model.UserProfile
 import com.myanitrack.core.network.mal.dto.MalAnimeStatisticsDto
 import com.myanitrack.core.network.mal.dto.MalListEntryDto
 import com.myanitrack.core.network.mal.dto.MalListStatusDto
+import com.myanitrack.core.network.mal.dto.MalNamedDto
 import com.myanitrack.core.network.mal.dto.MalNodeDto
 import com.myanitrack.core.network.mal.dto.MalUserDto
 import java.time.Instant
@@ -64,6 +68,48 @@ fun MalNodeDto.toDomain(mediaType: MediaType): MediaNode = MediaNode(
     // MAL "white" disindaki her deger (gray/black) yetiskin icerik demek.
     nsfw = nsfw != null && nsfw != "white",
 )
+
+/**
+ * Jikan erisilemezken detay ekranini MAL API v2 verisiyle kurar.
+ *
+ * Jikan kadar zengin degil (karakter, tema, iliski yok) ama tur ve studyo
+ * kimlikleri korunuyor; boylece detay ekranindaki tur/studyo cipleri yine
+ * katalog ekranina gidebiliyor. Kimligi olmayan (bozuk) kayitlar atlanir.
+ */
+fun MalNodeDto.toDetails(mediaType: MediaType): MediaDetails {
+    val node = toDomain(mediaType)
+    return MediaDetails(
+        id = node.id,
+        mediaType = mediaType,
+        title = node.title,
+        englishTitle = node.englishTitle,
+        japaneseTitle = node.japaneseTitle,
+        synonyms = alternativeTitles?.synonyms.orEmpty().filter { it.isNotBlank() },
+        picture = node.picture,
+        subType = node.subType,
+        airingStatus = node.airingStatus,
+        synopsis = node.synopsis,
+        background = background?.takeIf { it.isNotBlank() },
+        numEpisodes = node.numEpisodes,
+        numChapters = node.numChapters,
+        numVolumes = node.numVolumes,
+        startDate = node.startDate,
+        endDate = node.endDate,
+        genres = genres.toNamedRefs(),
+        studios = studios.toNamedRefs(),
+        statistics = MediaStatistics(
+            score = mean,
+            scoredBy = numScoringUsers?.takeIf { it > 0 },
+            rank = rank,
+            popularity = popularity,
+            members = numListUsers?.takeIf { it > 0 },
+        ),
+        nsfw = node.nsfw,
+    )
+}
+
+private fun List<MalNamedDto>.toNamedRefs(): List<NamedRef> =
+    filter { it.id > 0 && it.name.isNotBlank() }.map { NamedRef(id = it.id, name = it.name) }
 
 fun MalListStatusDto.toDomain(mediaType: MediaType): MyListStatus? {
     val listStatus = ListStatus.fromApi(status) ?: return null

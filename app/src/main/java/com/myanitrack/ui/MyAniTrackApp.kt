@@ -1,5 +1,7 @@
 package com.myanitrack.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -56,6 +58,10 @@ fun MyAniTrackApp(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        // Ic ekranlarin kendi Scaffold/TopAppBar-lari durum cubugu boslugunu zaten
+        // uyguluyor. Dis kabuk da uygularsa ust cubugun ustunde ikinci bir bos
+        // serit olusuyordu; burada yalnizca alt cubugun yuksekligi ayriliyor.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (!showBottomBar) return@Scaffold
             NavigationBar {
@@ -81,7 +87,10 @@ fun MyAniTrackApp(
             isGuest = isGuest,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                // Alt cubugun kapladigi alan (gezinme cubugu boslugu dahil) tuketilmis
+                // sayilir; ic ekranlar alt boslugu ikinci kez eklemez.
+                .consumeWindowInsets(padding),
         )
     }
 }

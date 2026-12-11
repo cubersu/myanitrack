@@ -28,7 +28,9 @@ import com.myanitrack.core.network.jikan.dto.JikanVideosDto
 import com.myanitrack.core.network.jikan.mapper.toDetails
 import com.myanitrack.core.network.jikan.mapper.toDomain
 import com.myanitrack.core.network.jikan.mapper.toPromoVideos
-import com.myanitrack.core.network.mal.mapper.toDomain as toMalNode
+import com.myanitrack.core.network.mal.MalFields
+import com.myanitrack.core.network.mal.dto.MalNodeDto
+import com.myanitrack.core.network.mal.mapper.toDetails as toMalDetails
 import com.myanitrack.core.network.util.safeApiCall
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -67,19 +69,23 @@ class MediaDetailsRepositoryImpl @Inject constructor(
             is AppResult.Success -> jikanResult.map { it.toDetails(mediaType) }
             is AppResult.Failure -> {
                 // Jikan basarisiz olduysa ve onbellek bossa, resmi MAL API'sini fallback olarak kullan.
-                // (Bu veri Jikan kadar zengin degil -karakter/staff yok- ama detay ekranini kurtarir).
+                // (Bu veri Jikan kadar zengin degil -karakter/staff yok- ama detay ekranini kurtarir;
+                // tur/studyo kimlikleri korundugu icin katalog baglantilari da calisir).
+                // Anahtardaki "v2": eski kayitlarda oy sayisi gibi yeni alanlar yok.
                 cache.cachedCall(
-                    key = "mal:details:${mediaType.name.lowercase()}:$malId",
-                    serializer = com.myanitrack.core.network.mal.dto.MalNodeDto.serializer(),
+                    key = "mal:details:v2:${mediaType.name.lowercase()}:$malId",
+                    serializer = MalNodeDto.serializer(),
                     ttl = RemoteCache.DETAILS_TTL,
                     forceRefresh = forceRefresh,
                 ) {
                     safeApiCall {
-                        if (mediaType.isAnime) mal.getAnime(malId) else mal.getManga(malId)
+                        if (mediaType.isAnime) {
+                            mal.getAnime(malId, fields = MalFields.ANIME_DETAILS)
+                        } else {
+                            mal.getManga(malId, fields = MalFields.MANGA_DETAILS)
+                        }
                     }
-                }.map { nodeDto ->
-                    MediaDetails.fromNode(nodeDto.toMalNode(mediaType))
-                }
+                }.map { nodeDto -> nodeDto.toMalDetails(mediaType) }
             }
         }
     }

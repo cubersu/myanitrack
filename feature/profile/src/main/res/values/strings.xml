@@ -30,10 +30,19 @@
     <string name="profile_tab_history">History</string>
     <string name="profile_tab_friends">Friends</string>
     <string name="profile_tab_feed">Feed</string>
+    <string name="profile_tab_favorites">Favorites</string>
+
+    <string name="profile_favorites_anime">Anime</string>
+    <string name="profile_favorites_manga">Manga</string>
+    <string name="profile_favorites_characters">Characters</string>
+    <string name="profile_favorites_people">People</string>
+    <string name="profile_favorites_empty">No favorites yet</string>
+    <string name="profile_favorites_empty_hint">Favorites added on MyAnimeList appear here.</string>
+    <string name="profile_favorites_error">Could not load favorites</string>
 
     <string name="profile_joined">Joined %1$s</string>
     <string name="profile_last_online">Last online %1$s</string>
-    <string name="profile_location">%1$s</string>
+    <string name="profile_location" translatable="false">%1$s</string>
 
     <string name="profile_stats_anime">Anime statistics</string>
     <string name="profile_stats_manga">Manga statistics</string>
@@ -47,7 +56,7 @@
     <string name="profile_stat_reread">Reread</string>
 
     <string name="profile_history_all">All</string>
-    <string name="profile_history_increment">+%1$d</string>
+    <string name="profile_history_increment" translatable="false">+%1$d</string>
     <string name="profile_history_empty">No recent activity</string>
     <string name="profile_friends_empty">No friends to show</string>
     <string name="profile_friends_since">Friends since %1$s</string>

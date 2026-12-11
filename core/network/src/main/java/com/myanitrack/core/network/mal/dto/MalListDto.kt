@@ -65,6 +65,9 @@ data class MalNodeDto(
     @SerialName("num_volumes") val numVolumes: Int? = null,
     val studios: List<MalNamedDto> = emptyList(),
     val broadcast: MalBroadcastDto? = null,
+    @SerialName("num_scoring_users") val numScoringUsers: Int? = null,
+    @SerialName("num_list_users") val numListUsers: Int? = null,
+    val background: String? = null,
 )
 
 @Serializable

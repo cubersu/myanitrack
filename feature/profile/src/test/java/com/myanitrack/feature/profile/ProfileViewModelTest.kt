@@ -8,7 +8,9 @@ import com.myanitrack.core.domain.repository.ProfileRepository
 import com.myanitrack.core.model.FeedUpdate
 import com.myanitrack.core.model.Friend
 import com.myanitrack.core.model.HistoryEntry
+import com.myanitrack.core.model.FavoriteMedia
 import com.myanitrack.core.model.MediaType
+import com.myanitrack.core.model.UserFavorites
 import com.myanitrack.core.model.UserProfileDetails
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -55,6 +57,10 @@ class ProfileViewModelTest {
         ),
     )
 
+    private val favorites = UserFavorites(
+        anime = listOf(FavoriteMedia(5114, MediaType.ANIME, "Fullmetal Alchemist: Brotherhood")),
+    )
+
     @BeforeEach
     fun setUp() {
         every { listRepository.observeList(any(), any()) } returns flowOf(emptyList())
@@ -65,6 +71,7 @@ class ProfileViewModelTest {
         coEvery { repository.getFriends(any(), any()) } returns AppResult.Success(friends)
         coEvery { repository.getFriendsFeed(any(), any()) } returns AppResult.Success(feed)
         coEvery { repository.getUserFeed(any(), any()) } returns AppResult.Success(feed)
+        coEvery { repository.getFavorites(any(), any()) } returns AppResult.Success(favorites)
     }
 
     @AfterEach
@@ -218,5 +225,60 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         coVerify { repository.getProfile("Omer", true) }
+    }
+
+    @Test
+    @DisplayName("Favoriler yalnizca sekmeye gelindiginde ve bir kez yuklenir")
+    fun `favorites are lazy and loaded once`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        coVerify(exactly = 0) { repository.getFavorites(any(), any()) }
+        assertNull(vm.uiState.value.favorites)
+
+        vm.selectTab(ProfileTab.FAVORITES)
+        advanceUntilIdle()
+        vm.selectTab(ProfileTab.OVERVIEW)
+        vm.selectTab(ProfileTab.FAVORITES)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { repository.getFavorites("Omer", false) }
+        assertEquals(favorites, vm.uiState.value.favorites)
+        assertFalse(vm.uiState.value.isFavoritesLoading)
+    }
+
+    @Test
+    @DisplayName("Favoriler alinamazsa hata gosterilir, tekrar dene agdan ceker")
+    fun `favorites failure and retry`() = runTest {
+        coEvery { repository.getFavorites(any(), false) } returns AppResult.Failure(AppError.Server(504))
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        vm.selectTab(ProfileTab.FAVORITES)
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.favorites)
+        assertEquals(AppError.Server(504), vm.uiState.value.favoritesError)
+        // Profilin kendisi etkilenmez.
+        assertEquals(profile, vm.uiState.value.profile)
+        assertNull(vm.uiState.value.error)
+
+        vm.retryFavorites()
+        advanceUntilIdle()
+        coVerify { repository.getFavorites("Omer", true) }
+        assertEquals(favorites, vm.uiState.value.favorites)
+        assertNull(vm.uiState.value.favoritesError)
+    }
+
+    @Test
+    @DisplayName("Favoriler sekmesindeyken yenileme favorileri de tazeler")
+    fun `refresh reloads favorites on favorites tab`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.selectTab(ProfileTab.FAVORITES)
+        advanceUntilIdle()
+
+        vm.refresh()
+        advanceUntilIdle()
+
+        coVerify { repository.getFavorites("Omer", true) }
     }
 }

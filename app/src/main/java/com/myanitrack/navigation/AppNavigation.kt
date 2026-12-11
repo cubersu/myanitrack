@@ -26,6 +26,9 @@ import androidx.navigation.navOptions
 import com.myanitrack.R
 import com.myanitrack.core.model.MediaType
 import com.myanitrack.feature.browse.BrowseRoute
+import com.myanitrack.feature.browse.navigation.catalogScreen
+import com.myanitrack.feature.browse.navigation.navigateToGenreCatalog
+import com.myanitrack.feature.browse.navigation.navigateToStudioCatalog
 import com.myanitrack.feature.calendar.CalendarRoute
 import com.myanitrack.feature.details.navigation.personDetailsScreen
 import com.myanitrack.feature.details.navigation.mediaDetailsScreen
@@ -167,6 +170,8 @@ fun AppNavHost(
             onOpenForum = openForum,
             onOpenMessages = openMessages,
             onOpenComments = openComments,
+            onOpenGenre = { mediaType, id, name -> navController.navigateToGenreCatalog(mediaType, id, name) },
+            onOpenStudio = { id, name -> navController.navigateToStudioCatalog(id, name) },
         )
     }
 }
@@ -182,6 +187,8 @@ private fun NavGraphBuilder.mainGraph(
     onOpenForum: () -> Unit,
     onOpenMessages: () -> Unit,
     onOpenComments: (Int) -> Unit,
+    onOpenGenre: (MediaType, Int, String) -> Unit,
+    onOpenStudio: (Int, String) -> Unit,
 ) {
     composable<LoginDestination> { com.myanitrack.feature.auth.LoginRoute(onLoggedIn = onBack) }
     personDetailsScreen(onBack)
@@ -199,11 +206,21 @@ private fun NavGraphBuilder.mainGraph(
             onOpenForum = onOpenForum,
             onOpenMessages = onOpenMessages,
             onOpenComments = onOpenComments,
+            onOpenPerson = onOpenPerson,
         )
     }
     composable<SettingsDestination> { SettingsRoute(onBack = onBack) }
-    mediaDetailsScreen(onBack = onBack, onOpenMedia = onOpenMedia, onOpenPerson = onOpenPerson, isGuest = isGuest, onLogin = { onOpenLogin() })
-    userProfileScreen(onBack = onBack, onOpenMedia = onOpenMedia, onOpenUser = onOpenUser)
+    mediaDetailsScreen(
+        onBack = onBack,
+        onOpenMedia = onOpenMedia,
+        onOpenPerson = onOpenPerson,
+        isGuest = isGuest,
+        onLogin = { onOpenLogin() },
+        onOpenGenre = onOpenGenre,
+        onOpenStudio = onOpenStudio,
+    )
+    catalogScreen(onBack = onBack, onOpenMedia = onOpenMedia)
+    userProfileScreen(onBack = onBack, onOpenMedia = onOpenMedia, onOpenUser = onOpenUser, onOpenPerson = onOpenPerson)
 
     // Kirilgan moduller: MAL API-si olmayan bolumler WebView ile aciliyor.
     forumScreen(onBack = onBack)

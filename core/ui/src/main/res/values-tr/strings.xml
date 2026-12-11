@@ -12,7 +12,7 @@
     <string name="airing_publishing">Yayımlanıyor</string>
     <string name="airing_upcoming">Henüz yayınlanmadı</string>
     <string name="airing_unknown">Bilinmiyor</string>
-    <string name="error_network">Bağlantı yok. Ağınızı kontrol edip tekrar deneyin.</string>
+    <string name="error_network">Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="error_unauthorized">Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.</string>
     <string name="error_forbidden">MyAnimeList bu isteği reddetti.</string>
     <string name="error_not_found">MyAnimeList üzerinde bulunamadı.</string>

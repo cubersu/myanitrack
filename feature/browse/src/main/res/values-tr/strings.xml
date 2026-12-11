@@ -23,4 +23,11 @@
 
     <string name="browse_if_you_liked">Bunu beğendiysen</string>
     <string name="browse_then_try">Bunu dene</string>
+
+    <string name="catalog_back">Geri</string>
+    <string name="catalog_kind_genre">Tür</string>
+    <string name="catalog_kind_studio">Stüdyo</string>
+    <string name="catalog_sort_popular">En popüler</string>
+    <string name="catalog_sort_top_rated">En yüksek puan</string>
+    <string name="catalog_sort_newest">En yeni</string>
 </resources>
